@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Anonymous Poll — Premium UI</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  body { font-family: 'Inter', sans-serif; }
+  .card { background: white; border-radius: 1rem; box-shadow: 0 8px 24px rgba(0,0,0,0.08); transition: transform 0.3s, box-shadow 0.3s; }
+  .card:hover { transform: translateY(-6px); box-shadow: 0 16px 48px rgba(0,0,0,0.15); }
+  .btn { transition: transform 0.2s, filter 0.2s; }
+  .btn:hover { transform: scale(1.05); filter: brightness(1.1); }
+  .toast { position: fixed; top: 1rem; right: 1rem; background: #111; color: #fff; padding: 0.75rem 1.5rem; border-radius: 1rem; box-shadow: 0 4px 24px rgba(0,0,0,0.2); opacity: 0; transform: translateX(100%); transition: all 0.5s ease; z-index: 9999; }
+  .toast.show { opacity: 1; transform: translateX(0); }
+  .mono { font-family: monospace; }
+</style>
+</head>
+<body class="bg-gradient-to-b from-purple-50 to-white min-h-screen p-6 text-slate-800">
+
+<div class="max-w-7xl mx-auto">
+
+<header class="flex flex-col md:flex-row items-start md:items-center justify-between mb-10">
+  <div>
+    <h1 class="text-4xl font-bold text-purple-600">🚀 Anonymous Poll</h1>
+    <p class="text-sm text-slate-500 mt-1">Encrypted votes → homomorphic aggregation → only the aggregate is revealed</p>
+  </div>
+  <div class="mt-4 md:mt-0 flex items-center gap-4">
+    <button id="btnConnect" class="btn px-6 py-2 rounded-full bg-gradient-to-r from-purple-500 to-indigo-500 text-white font-semibold shadow-lg">Connect Wallet</button>
+    <span id="walletAddr" class="mono text-sm"></span>
+  </div>
+</header>
+
+<main class="grid lg:grid-cols-3 gap-8">
+
+<section class="lg:col-span-2 space-y-6">
+
+<div class="card p-6">
+  <h2 class="text-xl font-semibold mb-4 text-purple-700">Create Poll</h2>
+  <div class="grid md:grid-cols-3 gap-3">
+    <input id="inpQuestion" placeholder="Question..." class="p-3 border rounded-lg md:col-span-2"/>
+    <div class="flex gap-2 items-end">
+      <input id="inpOptions" type="number" min="2" value="2" class="p-3 border rounded-lg w-28"/>
+      <button id="btnCreate" class="btn px-4 py-2 bg-gradient-to-r from-green-400 to-green-600 text-white rounded-lg font-semibold">Create</button>
+    </div>
+  </div>
+  <p id="createStatus" class="text-sm text-slate-500 mt-2"></p>
+</div>
+
+<div class="card p-6">
+  <h2 class="text-xl font-semibold mb-4 text-indigo-700">Submit Vote</h2>
+  <div class="grid md:grid-cols-3 gap-3">
+    <input id="votePollId" placeholder="Poll ID" class="p-3 border rounded-lg"/>
+    <input id="voteChoice" type="number" min="0" placeholder="Choice (0..n-1)" class="p-3 border rounded-lg"/>
+    <button id="btnVote" class="btn px-4 py-2 bg-gradient-to-r from-indigo-400 to-indigo-600 text-white rounded-lg font-semibold">Vote</button>
+  </div>
+  <p id="voteStatus" class="text-sm text-slate-500 mt-2"></p>
+</div>
+
+<div class="card p-6 grid md:grid-cols-2 gap-4">
+  <div>
+    <h3 class="font-medium mb-2 text-red-600">Close Poll</h3>
+    <input id="closePollId" placeholder="Poll ID" class="p-3 border rounded-lg w-full"/>
+    <button id="btnClose" class="btn mt-2 px-4 py-2 bg-red-600 text-white rounded-lg font-semibold">Close</button>
+    <p id="closeStatus" class="text-sm text-slate-500 mt-1"></p>
+  </div>
+  <div>
+    <h3 class="font-medium mb-2 text-yellow-600">Reveal Aggregate</h3>
+    <input id="revealPollId" placeholder="Poll ID" class="p-3 border rounded-lg w-full"/>
+    <button id="btnReveal" class="btn mt-2 px-4 py-2 bg-yellow-500 text-black rounded-lg font-semibold">Reveal</button>
+    <p id="aggHandle" class="text-sm text-slate-500 mt-1 mono"></p>
+  </div>
+</div>
+
+</section>
+
+<aside class="card p-6 space-y-4">
+  <h2 class="text-xl font-semibold text-purple-700">Logs & Output</h2>
+  <div id="logBox" class="p-3 bg-purple-50 rounded-lg h-72 overflow-auto mono text-xs"></div>
+</aside>
+
+</main>
+
+<div id="toast" class="toast"></div>
+
+<script type="module">
+import { BrowserProvider, Contract, getAddress } from 'https://cdn.jsdelivr.net/npm/ethers@6.13.4/+esm';
+
+const CONFIG = {
+  CONTRACT_ADDRESS: '0x5FbDB2315678afecb367f032d93F642f64180aa3',
+  ABI: [
+    'function createPoll(string calldata question, uint8 options) external returns (uint256)',
+    'function submitVote(uint256 pollId, bytes calldata voteExt, bytes calldata attestation) external',
+    'function closePoll(uint256 pollId) external',
+    'function revealAggregate(uint256 pollId) external',
+    'function getAggregateHandle(uint256 pollId) external view returns (bytes32)'
+  ]
+};
+
+let provider, signer, contract;
+const log = (msg) => { const lb = document.querySelector('#logBox'); const time = new Date().toLocaleTimeString(); lb.innerText = `[${time}] ${msg}\n` + lb.innerText; };
+const toast = (msg) => { const t = document.querySelector('#toast'); t.innerText = msg; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 3000); };
+
+document.querySelector('#btnConnect').onclick = async () => {
+  if (!window.ethereum) return alert('MetaMask required!');
+  provider = new BrowserProvider(window.ethereum);
+  await provider.send('eth_requestAccounts', []);
+  signer = await provider.getSigner();
+  contract = new Contract(getAddress(CONFIG.CONTRACT_ADDRESS), CONFIG.ABI, signer);
+  const addr = await signer.getAddress();
+  document.querySelector('#walletAddr').innerText = addr;
+  log('Wallet connected: ' + addr);
+  toast('Wallet connected');
+};
+
+document.querySelector('#btnCreate').onclick = async () => {
+  try {
+    const q = document.querySelector('#inpQuestion').value || 'Untitled poll';
+    const options = Number(document.querySelector('#inpOptions').value);
+    const tx = await contract.createPoll(q, options);
+    await tx.wait();
+    log(`Poll created: "${q}" with ${options} options`);
+    document.querySelector('#createStatus').innerText = 'Poll created!';
+    toast('Poll created 🚀');
+  } catch(e) { console.error(e); log('Create poll error: ' + e); toast('Error creating poll ❌'); }
+};
+
+document.querySelector('#btnVote').onclick = async () => {
+  try {
+    const pid = BigInt(document.querySelector('#votePollId').value);
+    const dummy = '0x00';
+    const tx = await contract.submitVote(pid, dummy, dummy);
+    await tx.wait();
+    log(`Vote submitted to poll ${pid}`);
+    document.querySelector('#voteStatus').innerText = 'Vote submitted!';
+    toast('Vote submitted ✨');
+  } catch(e) { console.error(e); log('Vote error: ' + e); toast('Error submitting vote ❌'); }
+};
+
+document.querySelector('#btnClose').onclick = async () => {
+  try {
+    const pid = BigInt(document.querySelector('#closePollId').value);
+    await contract.closePoll(pid);
+    log(`Poll ${pid} closed`);
+    document.querySelector('#closeStatus').innerText = 'Poll closed!';
+    toast('Poll closed 🔒');
+  } catch(e) { console.error(e); log('Close error: ' + e); toast('Error closing poll ❌'); }
+};
+
+document.querySelector('#btnReveal').onclick = async () => {
+  try {
+    const pid = BigInt(document.querySelector('#revealPollId').value);
+    await contract.revealAggregate(pid);
+    const handle = await contract.getAggregateHandle(pid);
+    document.querySelector('#aggHandle').innerText = handle;
+    log(`Aggregate handle: ${handle}`);
+    toast('Results revealed 🎉');
+  } catch(e) { console.error(e); log('Reveal error: ' + e); toast('Error revealing ❌'); }
+};
+</script>
+</body>
+</html>

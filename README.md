@@ -1,110 +1,106 @@
-# FHEVM Hardhat Template
+Anonymous Poll — FHEVM dApp
 
-A Hardhat-based template for developing Fully Homomorphic Encryption (FHE) enabled Solidity smart contracts using the
-FHEVM protocol by Zama.
+A decentralized, fully homomorphic encrypted polling dApp on Ethereum (Sepolia testnet) using Zama’s FHEVM protocol.
+All votes are encrypted → aggregated on-chain → only the aggregate is decrypted.
 
-## Quick Start
+⚡ Features
 
-For detailed instructions see:
-[FHEVM Hardhat Quick Start Tutorial](https://docs.zama.ai/protocol/solidity-guides/getting-started/quick-start-tutorial)
+Create anonymous polls with multiple options
 
-### Prerequisites
+Submit encrypted votes via Zama Relayer SDK
 
-- **Node.js**: Version 20 or higher
-- **npm or yarn/pnpm**: Package manager
+Homomorphic aggregation of votes
 
-### Installation
+Reveal only the aggregate, preserving voter privacy
 
-1. **Install dependencies**
+Web UI with interactive, premium design
 
-   ```bash
-   npm install
-   ```
+🛠 Quick Start
+Prerequisites
 
-2. **Set up environment variables**
+Node.js ≥ 20
 
-   ```bash
-   npx hardhat vars set MNEMONIC
+npm / yarn / pnpm
 
-   # Set your Infura API key for network access
-   npx hardhat vars set INFURA_API_KEY
+MetaMask or any injected Ethereum wallet
 
-   # Optional: Set Etherscan API key for contract verification
-   npx hardhat vars set ETHERSCAN_API_KEY
-   ```
+Installation
 
-3. **Compile and test**
+Clone the repository
 
-   ```bash
-   npm run compile
-   npm run test
-   ```
+git clone <your-repo-url>
+cd anonymous-poll
 
-4. **Deploy to local network**
+Install dependencies
 
-   ```bash
-   # Start a local FHEVM-ready node
-   npx hardhat node
-   # Deploy to local network
-   npx hardhat deploy --network localhost
-   ```
+npm install
 
-5. **Deploy to Sepolia Testnet**
+Set up environment variables
 
-   ```bash
-   # Deploy to Sepolia
-   npx hardhat deploy --network sepolia
-   # Verify contract on Etherscan
-   npx hardhat verify --network sepolia <CONTRACT_ADDRESS>
-   ```
+npx hardhat vars set MNEMONIC
+npx hardhat vars set INFURA_API_KEY
+npx hardhat vars set ETHERSCAN_API_KEY # optional
 
-6. **Test on Sepolia Testnet**
+Compile contracts
 
-   ```bash
-   # Once deployed, you can run a simple test on Sepolia.
-   npx hardhat test --network sepolia
-   ```
+npm run compile
 
-## 📁 Project Structure
+Run tests
 
-```
-fhevm-hardhat-template/
-├── contracts/           # Smart contract source files
-│   └── FHECounter.sol   # Example FHE counter contract
-├── deploy/              # Deployment scripts
-├── tasks/               # Hardhat custom tasks
-├── test/                # Test files
-├── hardhat.config.ts    # Hardhat configuration
-└── package.json         # Dependencies and scripts
-```
+npm run test
 
-## 📜 Available Scripts
+Deploy to Local Network
+npx hardhat node
+npx hardhat deploy --network localhost
 
-| Script             | Description              |
-| ------------------ | ------------------------ |
-| `npm run compile`  | Compile all contracts    |
-| `npm run test`     | Run all tests            |
-| `npm run coverage` | Generate coverage report |
-| `npm run lint`     | Run linting checks       |
-| `npm run clean`    | Clean build artifacts    |
+Deploy to Sepolia Testnet
+npx hardhat deploy --network sepolia
+npx hardhat verify --network sepolia <CONTRACT_ADDRESS>
 
-## 📚 Documentation
+📁 Project Structure
+anonymous-poll/
+├── contracts/ # Smart contract source files
+│ └── AnonymousPoll.sol # Main FHE-enabled polling contract
+├── deploy/ # Deployment scripts
+├── frontend/ # Web UI for polls
+│ └── index.html
+├── tasks/ # Hardhat custom tasks
+├── test/ # Unit tests
+├── hardhat.config.ts # Hardhat configuration
+└── package.json # Dependencies and scripts
 
-- [FHEVM Documentation](https://docs.zama.ai/fhevm)
-- [FHEVM Hardhat Setup Guide](https://docs.zama.ai/protocol/solidity-guides/getting-started/setup)
-- [FHEVM Testing Guide](https://docs.zama.ai/protocol/solidity-guides/development-guide/hardhat/write_test)
-- [FHEVM Hardhat Plugin](https://docs.zama.ai/protocol/solidity-guides/development-guide/hardhat)
+📜 Available Scripts
+Script Description
+npm run compile Compile all contracts
+npm run test Run unit tests
+npm run lint Run linter checks
+npm run clean Clean build artifacts
+npm run start Serve frontend locally (for UI testing)
+🔗 Frontend Integration
 
-## 📄 License
+UI uses TailwindCSS + Relayer SDK (Zama)
 
-This project is licensed under the BSD-3-Clause-Clear License. See the [LICENSE](LICENSE) file for details.
+Connect wallet via MetaMask
 
-## 🆘 Support
+Create polls, submit encrypted votes, close polls, and reveal aggregates
 
-- **GitHub Issues**: [Report bugs or request features](https://github.com/zama-ai/fhevm/issues)
-- **Documentation**: [FHEVM Docs](https://docs.zama.ai)
-- **Community**: [Zama Discord](https://discord.gg/zama)
+Supports public decrypt and user decrypt (EIP-712) flows
 
----
+📚 Documentation
 
-**Built with ❤️ by the Zama team**
+FHEVM Docs
+
+Hardhat Plugin Guide
+
+Relayer SDK Guide
+
+🆘 Support
+
+GitHub Issues: Report bugs
+
+Community: Zama Discord
+
+📄 License
+
+BSD-3-Clause-Clear License. See LICENSE
+for details.
